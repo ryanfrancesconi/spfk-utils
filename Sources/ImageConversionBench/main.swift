@@ -3,7 +3,8 @@
 import Foundation
 
 // Image conversion through `BatchFileConverter` and `ImageFormatConverter`, as Convert Files runs
-// it, against a frozen folder of real photos at `IMAGE_CONVERSION_CORPUS`.
+// it, against a frozen folder of real photos at `IMAGE_CONVERSION_CORPUS`, and thumbnail decodes of
+// one RAW from `SPFK_RAW_SAMPLES`.
 //
 // An executable, not a test suite: the numbers only mean anything compiled `-O`, and it asserts
 // nothing.

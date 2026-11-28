@@ -29,16 +29,31 @@ enum RegressionSuite {
         Case(slug: "heic-to-png", kinds: ["heic-"], type: .png, limit: 32),
     ]
 
+    /// A thumbnail decode of one RAW, plain and with a file orientation other than its own tag. The
+    /// corpus holds no RAW, so the file comes from `SPFK_RAW_SAMPLES`.
+    private static let thumbnailCases: [(id: String, turned: Bool)] = [
+        ("thumbnail.raw-plain", false),
+        ("thumbnail.raw-oriented", true),
+    ]
+
+    private static let thumbnailSample = "DSCF3303.RAF"
+    private static let thumbnailsPerIteration = 16
+
     static var caseIDs: [String] {
         cases.map { "convert.\($0.slug)" }
     }
 
     static func run() async -> RegressionRun {
         var run = RegressionRun(bench: "image-conversion")
+        await measureConversions(into: &run)
+        await measureThumbnails(into: &run)
+        return run
+    }
 
+    private static func measureConversions(into run: inout RegressionRun) async {
         guard let path = ProcessInfo.processInfo.environment["IMAGE_CONVERSION_CORPUS"] else {
             for id in caseIDs { run.skip(id, note: "IMAGE_CONVERSION_CORPUS unset") }
-            return run
+            return
         }
 
         let scratch = FileManager.default.temporaryDirectory
@@ -67,8 +82,38 @@ enum RegressionSuite {
                 run.fail(id, note: "setup failed: \(error)")
             }
         }
+    }
 
-        return run
+    /// Generations at the table's size, embedded thumbnail allowed, as the thumbnail cache asks.
+    private static func measureThumbnails(into run: inout RegressionRun) async {
+        guard let folder = ProcessInfo.processInfo.environment["SPFK_RAW_SAMPLES"], !folder.isEmpty else {
+            for item in thumbnailCases { run.skip(item.id, note: "SPFK_RAW_SAMPLES unset") }
+            return
+        }
+
+        let url = URL(fileURLWithPath: folder).appending(component: thumbnailSample, directoryHint: .notDirectory)
+
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            for item in thumbnailCases { run.skip(item.id, note: "\(thumbnailSample) not in SPFK_RAW_SAMPLES") }
+            return
+        }
+
+        for item in thumbnailCases {
+            await run.measure(item.id, iterations: 7, warmup: 1, prepare: {}, note: {
+                "\(thumbnailSample) from SPFK_RAW_SAMPLES, \(thumbnailsPerIteration) generations at 256 px"
+            }) { _ in
+                var made = 0
+
+                for _ in 0 ..< thumbnailsPerIteration {
+                    let image = await StillImageThumbnail.admitted(
+                        url: url, maxPixelSize: 256, allowsEmbeddedThumbnail: true, fileOrientation: item.turned ? .right : nil
+                    )
+                    if image != nil { made += 1 }
+                }
+
+                return made
+            }
+        }
     }
 
     private static func measure(_ item: Case, files: [URL], into run: inout RegressionRun, scratch: URL) async {
