@@ -75,6 +75,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case duplicate = "plus.square.on.square"
     case ellipsis
     case ellipsisCircle = "ellipsis.circle"
+    case equal
     case eraser
     case eraserLineDashed = "eraser.line.dashed"
     case escape
