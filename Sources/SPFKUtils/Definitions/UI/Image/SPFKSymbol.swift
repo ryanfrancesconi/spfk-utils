@@ -22,6 +22,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case arrowLeftAndRightSquare = "arrow.left.and.right.square"
     case arrowRightArrowLeft = "arrow.right.arrow.left"
     case arrowsCross = "arrow.up.and.down.and.arrow.left.and.right"
+    case arrowTriangleMerge = "arrow.triangle.merge"
     case arrowTrianglesRightAndLeft = "arrowtriangle.right.and.line.vertical.and.arrowtriangle.left"
     case arrowTurnDownLeft = "arrow.turn.down.left"
     case arrowUpAndDown = "arrow.up.and.down"
