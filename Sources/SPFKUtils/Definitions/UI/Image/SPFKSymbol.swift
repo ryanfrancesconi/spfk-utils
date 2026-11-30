@@ -225,6 +225,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case sort = "arrow.up.arrow.down"
     case sparkle
     case sparkleMagnifyingGlass = "sparkle.magnifyingglass"
+    case sparklesRectangleStack = "sparkles.rectangle.stack"
     case speaker
     case speakerFill = "speaker.fill"
     case speakerSlash = "speaker.slash"
