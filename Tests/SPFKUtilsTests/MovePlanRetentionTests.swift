@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 
 /// A rename of a Live Photo keeps nothing per file: the identifier reads, the listing, the plan and
 /// the move, two thousand times over.
-@Suite(.tags(.renameOrganize, .slow, .file), .serialized)
+@Suite(.tags(.renameOrganize, .slow, .file, .exclusive), .serialized)
 final class MovePlanRetentionTests: BinTestCase {
     /// `sharksandwich.heic`, the largest bundled HEIC, rewritten with a Live Photo identifier, and
     /// `sample.mov` exported with the same one.
