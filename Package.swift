@@ -19,7 +19,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/ryanfrancesconi/spfk-audio-base", from: "1.6.1"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-filesystem", from: "1.2.2"),
-        .package(url: "https://github.com/ryanfrancesconi/spfk-image", from: "0.1.0"),
+        .package(url: "https://github.com/ryanfrancesconi/spfk-image", from: "1.0.0"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-base", from: "1.2.2"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-testing", from: "1.1.0"),
         .package(url: "https://github.com/tadija/AEXML", from: "4.6.0"),
