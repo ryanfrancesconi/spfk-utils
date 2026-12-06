@@ -23,12 +23,15 @@ final class MovePlanRetentionTests: BinTestCase {
         let still = bin.appendingPathComponent("template.HEIC")
         let movie = bin.appendingPathComponent("template.MOV")
 
-        let source = try #require(CGImageSourceCreateWithURL(TestBundleResources.shared.sharksandwich_heic as CFURL, nil))
-        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        let destination = try #require(CGImageDestinationCreateWithURL(still as CFURL, UTType.heic.identifier as CFString, 1, nil))
-        let properties: [CFString: Any] = [kCGImagePropertyMakerAppleDictionary: ["17": identifier]]
-        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
-        try #require(CGImageDestinationFinalize(destination))
+        // A HEIC encode can block its thread, so it takes a `BlockingCallLimiter` slot.
+        try await BlockingCallLimiter.shared.run {
+            let source = try #require(CGImageSourceCreateWithURL(TestBundleResources.shared.sharksandwich_heic as CFURL, nil))
+            let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            let destination = try #require(CGImageDestinationCreateWithURL(still as CFURL, UTType.heic.identifier as CFString, 1, nil))
+            let properties: [CFString: Any] = [kCGImagePropertyMakerAppleDictionary: ["17": identifier]]
+            CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+            try #require(CGImageDestinationFinalize(destination))
+        }
 
         let item = AVMutableMetadataItem()
         item.identifier = .quickTimeMetadataContentIdentifier
