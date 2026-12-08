@@ -238,7 +238,6 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case speakerWave3 = "speaker.wave.3"
     case speakerWave3Fill = "speaker.wave.3.fill"
     case speakerWaveBubble = "speaker.wave.2.bubble"
-    case square3Layers3d = "square.3.layers.3d"
     case squareAndPencil = "square.and.pencil"
     case squareGrid3x1FolderBadgePlus = "square.grid.3x1.folder.badge.plus"
     case squareStack = "square.stack"
@@ -252,6 +251,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case tablecells
     case tablecellsFill = "tablecells.fill"
     case tag
+    case tagCircle = "tag.circle"
     case tagFill = "tag.fill"
     case tagSlash = "tag.slash"
     case tagSlashFill = "tag.slash.fill"
