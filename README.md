@@ -11,7 +11,6 @@ extensions, timers, batch processing, and persisted table and outline state.
 - AppKit, Core Graphics and Core Animation extensions
 - Display-link timers
 - Bounded-concurrency batch processing, including batch file conversion
-- A sharded disk cache for decoded images (`ImageDataStore`)
 - CSV and XML helpers
 - Outline nodes, expansion state, table column layout and sort state
 
@@ -21,8 +20,7 @@ Swift 6 language mode with strict concurrency checking. A batch's width follows 
 (`BatchWorkKind`), and every item in the process also takes a slot of one shared budget, so two
 batches at once cannot occupy every cooperative thread. Cancelling `processBatch` ends the batch and
 rethrows; `batchMapKeepingFinished` lets started items finish and keeps their results.
-`BatchFileConverter` and `ImageDataStore` are actors; the store's thumbnail fetches run off the
-actor and decode before they return.
+`BatchFileConverter` is an actor.
 
 ## License
 
