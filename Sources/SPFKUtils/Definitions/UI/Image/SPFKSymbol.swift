@@ -30,6 +30,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case arrowUpArrowDown = "arrow.up.backward.and.arrow.down.forward"
     case arrowUpToLine = "arrow.up.to.line"
     case arrowsMagnifyingGlass = "arrow.up.left.and.down.right.magnifyingglass"
+    case aspectratio
     case audioUnit = "dot.radiowaves.left.and.right"
     case barcode
     case bell
@@ -66,6 +67,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case curlybraces
     case curlybracesEllipsis = "ellipsis.curlybraces"
     case dialHigh = "dial.high"
+    case dialMedium = "dial.medium"
     case diamond
     case document
     case documentBadgePlus = "document.badge.plus"
