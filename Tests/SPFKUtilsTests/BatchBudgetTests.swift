@@ -6,13 +6,13 @@ import os
 import Testing
 
 @Suite(.serialized) struct BatchBudgetTests {
-    private final class InFlight: @unchecked Sendable {
-        private let lock = NSLock()
-        private var current = 0
-        private(set) var highest = 0
+    private final class InFlight: Sendable {
+        private let state = OSAllocatedUnfairLock(initialState: (current: 0, highest: 0))
 
-        func enter() { lock.withLock { current += 1; highest = max(highest, current) } }
-        func leave() { lock.withLock { current -= 1 } }
+        var highest: Int { state.withLock { $0.highest } }
+
+        func enter() { state.withLock { $0.current += 1; $0.highest = max($0.highest, $0.current) } }
+        func leave() { state.withLock { $0.current -= 1 } }
     }
 
     private final class Done: @unchecked Sendable {
