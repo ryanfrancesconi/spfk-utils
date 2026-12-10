@@ -6,8 +6,9 @@ import Foundation
 ///
 /// The worker closure receives an index (0..<count) and returns an optional result.
 /// Nil results are filtered out. Cancellation is checked between iterations, and throws away
-/// every result already finished; ``batchMapKeepingFinished(count:batchSize:worker:)`` keeps them.
-/// Each item also takes a slot from ``BatchBudget/shared``, which bounds every batch running at once.
+/// every result already finished; ``batchMapKeepingFinished(count:batchSize:budget:worker:)`` keeps them.
+/// Each item also takes a slot from `budget`, which bounds every batch sharing it; pass nil for work
+/// that suspends rather than blocks, so `batchSize` alone sets the width.
 ///
 /// ## Choosing a batchSize
 ///
@@ -27,20 +28,23 @@ import Foundation
 /// tasks can be in flight simultaneously with only 8 threads. In this case `batchSize`
 /// is a resource-management knob - use it to cap memory overhead, rate-limit an
 /// external service, or limit open file handles, not to protect the thread pool.
-/// A much higher value (or removing the cap entirely) is appropriate here.
+/// A much higher value is appropriate here, with `budget` nil: the shared budget is
+/// sized for blocking work and would cap the batch at its ``BatchBudget/capacity``.
 public func batchMap<R: Sendable>(
     count: Int,
     batchSize: Int,
+    budget: BatchBudget? = .shared,
     worker: @Sendable @escaping (Int) async throws -> R?
 ) async throws -> [R] {
-    try await batchMap(count: count, batchSize: batchSize, beforeSlot: nil, inSlot: worker) { $1 }
+    try await batchMap(count: count, batchSize: batchSize, budget: budget, beforeSlot: nil, inSlot: worker) { $1 }
 }
 
-/// ``batchMap(count:batchSize:worker:)`` with each item in three parts: `beforeSlot` runs before the
+/// ``batchMap(count:batchSize:budget:worker:)`` with each item in three parts: `beforeSlot` runs before the
 /// item takes its budget slot, `inSlot` holding it, and `afterSlot` once it is released.
 func batchMap<W: Sendable, R: Sendable>(
     count: Int,
     batchSize: Int,
+    budget: BatchBudget?,
     beforeSlot: (@Sendable () async throws -> Void)?,
     inSlot: @Sendable @escaping (Int) async throws -> W,
     afterSlot: @Sendable @escaping (Int, W) async throws -> R?
@@ -57,7 +61,13 @@ func batchMap<W: Sendable, R: Sendable>(
 
         @Sendable func item(_ index: Int) async throws -> R? {
             try await beforeSlot?()
-            guard let done = try await BatchBudget.shared.withSlot(lease, { try await inSlot(index) }) else { return nil }
+            let done: W
+            if let budget {
+                guard let slotted = try await budget.withSlot(lease, { try await inSlot(index) }) else { return nil }
+                done = slotted
+            } else {
+                done = try await inSlot(index)
+            }
             return try await afterSlot(index, done)
         }
 
@@ -85,7 +95,7 @@ func batchMap<W: Sendable, R: Sendable>(
     }
 }
 
-/// Like ``batchMap(count:batchSize:worker:)``, except that cancelling stops only new work: items already
+/// Like ``batchMap(count:batchSize:budget:worker:)``, except that cancelling stops only new work: items already
 /// started run to the end, and every result is returned rather than discarded.
 ///
 /// For work that cannot be taken back once started, such as rewriting a file, where losing a finished
@@ -93,6 +103,7 @@ func batchMap<W: Sendable, R: Sendable>(
 public func batchMapKeepingFinished<R: Sendable>(
     count: Int,
     batchSize: Int,
+    budget: BatchBudget? = .shared,
     worker: @Sendable @escaping (Int) async -> R?
 ) async -> [R] {
     guard count > 0 else { return [] }
@@ -102,8 +113,13 @@ public func batchMapKeepingFinished<R: Sendable>(
         let lease = BatchBudget.Lease()
         var index = 0
 
+        @Sendable func item(_ index: Int) async -> R? {
+            guard let budget else { return await worker(index) }
+            return await budget.withSlot(lease) { await worker(index) } ?? nil
+        }
+
         while index < min(batchSize, count), !Task.isCancelled {
-            taskGroup.addTask { [index] in await BatchBudget.shared.withSlot(lease) { await worker(index) } ?? nil }
+            taskGroup.addTask { [index] in await item(index) }
             index += 1
         }
 
@@ -115,7 +131,7 @@ public func batchMapKeepingFinished<R: Sendable>(
             }
 
             if index < count, !Task.isCancelled {
-                taskGroup.addTask { [index] in await BatchBudget.shared.withSlot(lease) { await worker(index) } ?? nil }
+                taskGroup.addTask { [index] in await item(index) }
                 index += 1
             }
         }

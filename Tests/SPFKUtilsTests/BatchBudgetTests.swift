@@ -51,6 +51,44 @@ import Testing
         #expect(inFlight.highest <= 5)
     }
 
+    @Test func batchMapWithoutABudgetRunsAtItsFullBatchSize() async throws {
+        let width = BatchBudget.shared.capacity + 4
+        let inFlight = InFlight()
+        _ = try await batchMap(count: width * 3, batchSize: width, budget: nil) { i -> Int? in
+            inFlight.enter()
+            try await Task.sleep(for: .milliseconds(20))
+            inFlight.leave()
+            return i
+        }
+        #expect(inFlight.highest == width)
+    }
+
+    @Test func batchMapHoldsToTheBudgetItIsGiven() async throws {
+        let budget = BatchBudget(2)
+        let inFlight = InFlight()
+        let results = try await batchMap(count: 12, batchSize: 6, budget: budget) { i -> Int? in
+            inFlight.enter()
+            try await Task.sleep(for: .milliseconds(10))
+            inFlight.leave()
+            return i
+        }
+        #expect(results.count == 12)
+        #expect(inFlight.highest == 2)
+    }
+
+    @Test func batchMapKeepingFinishedHoldsToTheBudgetItIsGiven() async {
+        let budget = BatchBudget(2)
+        let inFlight = InFlight()
+        let results = await batchMapKeepingFinished(count: 12, batchSize: 6, budget: budget) { i -> Int? in
+            inFlight.enter()
+            try? await Task.sleep(for: .milliseconds(10))
+            inFlight.leave()
+            return i
+        }
+        #expect(results.count == 12)
+        #expect(inFlight.highest == 2)
+    }
+
     @Test func oneBatchWithinTheBudgetRunsAtItsFullWidth() async {
         let budget = BatchBudget(8)
         let inFlight = InFlight()

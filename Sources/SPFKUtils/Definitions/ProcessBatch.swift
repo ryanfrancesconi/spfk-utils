@@ -28,6 +28,7 @@ public func processBatch<R: Sendable>(
     let results = try await batchMap(
         count: count,
         batchSize: kind.width,
+        budget: .shared,
         beforeSlot: gate,
         inSlot: { position -> Result<R, any Error> in
             do {
