@@ -17,8 +17,9 @@ public enum BatchWorkKind: Sendable, Equatable {
     /// Rendering an edit to a new file, which holds the whole decoded signal per item.
     ///
     /// One per 8 GB of memory, between 2 and the blocking width. On 32 GB, fades on files over
-    /// 20 MB finished no sooner at eight than at four from either drive, while peak memory rose
-    /// from 1.8 GB to 3.1 GB.
+    /// 20 MB finished no sooner at eight than at four, while peak memory rose from 1.8 GB to
+    /// 3.1 GB; a pitch change on 4-minute files finished twice as many at eight as at four, at
+    /// about 243 MB each. Memory grows with file length, so see ``wholeFile(duration:)``.
     case render
 
     /// Metadata reads and writes, and work done in memory.
@@ -38,6 +39,18 @@ public enum BatchWorkKind: Sendable, Equatable {
         case let .custom(width): max(1, width)
         }
     }
+
+    /// The kind for an item holding a whole decoded file `duration` seconds long: `.render` past
+    /// five minutes or when the length is unknown, `.blocking` otherwise.
+    ///
+    /// A batch of mixed lengths runs at `.blocking` and admits its `.render` items through a
+    /// ``BatchSlots`` of the render width.
+    public static func wholeFile(duration: TimeInterval?) -> BatchWorkKind {
+        guard let duration, duration > 0 else { return .render }
+        return duration > wholeFileRenderDuration ? .render : .blocking
+    }
+
+    static let wholeFileRenderDuration: TimeInterval = 5 * 60
 
     static let blockingWidth = blockingWidth(activeCores: ProcessInfo.processInfo.activeProcessorCount)
 

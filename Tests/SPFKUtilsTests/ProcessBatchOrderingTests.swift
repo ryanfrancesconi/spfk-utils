@@ -144,6 +144,14 @@ struct BatchWorkKindWidthTests {
         #expect(BatchWorkKind.renderWidth(memory: 16 * gb, blockingWidth: 10) == 2)
         #expect(BatchWorkKind.renderWidth(memory: 8 * gb, blockingWidth: 6) == 2)
     }
+
+    @Test func aWholeFileRendersOnlyPastFiveMinutesOrUnknown() {
+        #expect(BatchWorkKind.wholeFile(duration: 4 * 60) == .blocking)
+        #expect(BatchWorkKind.wholeFile(duration: 5 * 60) == .blocking)
+        #expect(BatchWorkKind.wholeFile(duration: 5 * 60 + 1) == .render)
+        #expect(BatchWorkKind.wholeFile(duration: nil) == .render)
+        #expect(BatchWorkKind.wholeFile(duration: 0) == .render)
+    }
 }
 
 struct BatchSlotsTests {
