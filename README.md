@@ -18,9 +18,12 @@ extensions, timers, batch processing, and persisted table and outline state.
 
 Swift 6 language mode with strict concurrency checking. A batch's width follows the kind of work
 (`BatchWorkKind`), and every item in the process also takes a slot of one shared budget, so two
-batches at once cannot occupy every cooperative thread. Cancelling `processBatch` ends the batch and
-rethrows; `batchMapKeepingFinished` lets started items finish and keeps their results.
-`BatchFileConverter` is an actor.
+batches at once cannot occupy every cooperative thread. A batch an item runs in its own task takes
+no slots of its own, and a batch with nothing running may exceed the budget by one item, so one
+started from a detached task inside an item still progresses. `processBatch`'s `completed` and
+`failed` callbacks run inside the item's slot, so a callback that waits holds that slot. Cancelling
+`processBatch` ends the batch and rethrows; `batchMapKeepingFinished` lets started items finish and
+keeps their results. `BatchFileConverter` is an actor.
 
 ## License
 
