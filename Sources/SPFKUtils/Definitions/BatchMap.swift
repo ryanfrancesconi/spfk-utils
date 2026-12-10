@@ -33,6 +33,18 @@ public func batchMap<R: Sendable>(
     batchSize: Int,
     worker: @Sendable @escaping (Int) async throws -> R?
 ) async throws -> [R] {
+    try await batchMap(count: count, batchSize: batchSize, beforeSlot: nil, inSlot: worker) { $1 }
+}
+
+/// ``batchMap(count:batchSize:worker:)`` with each item in three parts: `beforeSlot` runs before the
+/// item takes its budget slot, `inSlot` holding it, and `afterSlot` once it is released.
+func batchMap<W: Sendable, R: Sendable>(
+    count: Int,
+    batchSize: Int,
+    beforeSlot: (@Sendable () async throws -> Void)?,
+    inSlot: @Sendable @escaping (Int) async throws -> W,
+    afterSlot: @Sendable @escaping (Int, W) async throws -> R?
+) async throws -> [R] {
     guard count > 0 else { return [] }
     let batchSize = max(1, batchSize)
 
@@ -43,8 +55,14 @@ public func batchMap<R: Sendable>(
         try Task.checkCancellation()
         let lease = BatchBudget.Lease()
 
+        @Sendable func item(_ index: Int) async throws -> R? {
+            try await beforeSlot?()
+            guard let done = try await BatchBudget.shared.withSlot(lease, { try await inSlot(index) }) else { return nil }
+            return try await afterSlot(index, done)
+        }
+
         for i in 0 ..< min(batchSize, count) {
-            taskGroup.addTask { try await BatchBudget.shared.withSlot(lease) { try await worker(i) } }
+            taskGroup.addTask { try await item(i) }
         }
 
         var index = batchSize
@@ -58,9 +76,7 @@ public func batchMap<R: Sendable>(
             }
 
             if index < count {
-                taskGroup.addTask { [index] in
-                    try await BatchBudget.shared.withSlot(lease) { try await worker(index) }
-                }
+                taskGroup.addTask { [index] in try await item(index) }
                 index += 1
             }
         }
@@ -87,7 +103,7 @@ public func batchMapKeepingFinished<R: Sendable>(
         var index = 0
 
         while index < min(batchSize, count), !Task.isCancelled {
-            taskGroup.addTask { [index] in await BatchBudget.shared.withSlot(lease) { await worker(index) } }
+            taskGroup.addTask { [index] in await BatchBudget.shared.withSlot(lease) { await worker(index) } ?? nil }
             index += 1
         }
 
@@ -99,7 +115,7 @@ public func batchMapKeepingFinished<R: Sendable>(
             }
 
             if index < count, !Task.isCancelled {
-                taskGroup.addTask { [index] in await BatchBudget.shared.withSlot(lease) { await worker(index) } }
+                taskGroup.addTask { [index] in await BatchBudget.shared.withSlot(lease) { await worker(index) } ?? nil }
                 index += 1
             }
         }

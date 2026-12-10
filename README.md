@@ -20,8 +20,9 @@ Swift 6 language mode with strict concurrency checking. A batch's width follows 
 (`BatchWorkKind`), and every item in the process also takes a slot of one shared budget, so two
 batches at once cannot occupy every cooperative thread. A batch an item runs in its own task takes
 no slots of its own, and a batch with nothing running may exceed the budget by one item, so one
-started from a detached task inside an item still progresses. `processBatch`'s `completed` and
-`failed` callbacks run inside the item's slot, so a callback that waits holds that slot. Cancelling
+started from a detached task inside an item still progresses. Only `processBatch`'s `work` holds
+the item's slot: its `completed` and `failed` callbacks run after the slot is released, and its
+`gate` before the slot is taken. A task cancelled while it waits for a slot never runs. Cancelling
 `processBatch` ends the batch and rethrows; `batchMapKeepingFinished` lets started items finish and
 keeps their results. `BatchFileConverter` is an actor.
 

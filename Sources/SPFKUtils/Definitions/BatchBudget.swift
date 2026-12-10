@@ -19,8 +19,9 @@ public final class BatchBudget: Sendable {
     }
 
     private struct Waiter: Sendable {
+        let id: UUID
         let lease: Lease
-        let continuation: CheckedContinuation<Void, Never>
+        let continuation: CheckedContinuation<Bool, Never>
     }
 
     private struct State: Sendable {
@@ -56,44 +57,58 @@ public final class BatchBudget: Sendable {
         self.capacity = max(1, capacity)
     }
 
-    /// Runs `body` holding a slot, waiting for one first if every slot is taken.
-    func withSlot<T: Sendable>(_ lease: Lease, _ body: () async throws -> T) async rethrows -> T {
+    /// Runs `body` holding a slot, waiting for one first if every slot is taken. Returns nil without
+    /// running `body` when the task is cancelled before it has a slot.
+    func withSlot<T: Sendable>(_ lease: Lease, _ body: () async throws -> T) async rethrows -> T? {
         guard !Self.isHoldingSlot else { return try await body() }
 
-        await acquire(lease)
+        guard await acquire(lease) else { return nil }
         defer { release(lease) }
         return try await Self.$isHoldingSlot.withValue(true) { try await body() }
     }
 
-    private func acquire(_ lease: Lease) async {
+    /// False when the task was cancelled before a slot was taken.
+    private func acquire(_ lease: Lease) async -> Bool {
         let capacity = capacity
         let taken = state.withLock { state in
-            guard state.canTake(lease, capacity: capacity) else { return false }
+            guard !Task.isCancelled else { return false as Bool? }
+            guard state.canTake(lease, capacity: capacity) else { return nil }
             state.take(lease)
             return true
         }
-        guard !taken else { return }
+        if let taken { return taken }
 
-        await withCheckedContinuation { continuation in
-            // A slot may have come back between the check above and here.
-            let takenNow = state.withLock { state in
-                guard state.canTake(lease, capacity: capacity) else {
-                    state.waiting.append(Waiter(lease: lease, continuation: continuation))
-                    return false
+        let id = UUID()
+
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                // A slot may have come back, or the task been cancelled, since the check above.
+                let resumeWith = state.withLock { state -> Bool? in
+                    guard !Task.isCancelled else { return false }
+                    guard state.canTake(lease, capacity: capacity) else {
+                        state.waiting.append(Waiter(id: id, lease: lease, continuation: continuation))
+                        return nil
+                    }
+                    state.take(lease)
+                    return true
                 }
-                state.take(lease)
-                return true
+                if let resumeWith { continuation.resume(returning: resumeWith) }
             }
-            if takenNow { continuation.resume() }
+        } onCancel: {
+            let waiter = state.withLock { state -> Waiter? in
+                guard let index = state.waiting.firstIndex(where: { $0.id == id }) else { return nil }
+                return state.waiting.remove(at: index)
+            }
+            waiter?.continuation.resume(returning: false)
         }
     }
 
     private func release(_ lease: Lease) {
         let capacity = capacity
-        let resumed = state.withLock { state -> [CheckedContinuation<Void, Never>] in
+        let resumed = state.withLock { state -> [CheckedContinuation<Bool, Never>] in
             state.release(lease)
 
-            var resumed = [CheckedContinuation<Void, Never>]()
+            var resumed = [CheckedContinuation<Bool, Never>]()
             var index = 0
             while index < state.waiting.count {
                 let waiter = state.waiting[index]
@@ -107,6 +122,6 @@ public final class BatchBudget: Sendable {
             return resumed
         }
 
-        for continuation in resumed { continuation.resume() }
+        for continuation in resumed { continuation.resume(returning: true) }
     }
 }
