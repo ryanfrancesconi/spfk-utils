@@ -53,37 +53,29 @@ final class ProgressTrackerTests {
         #expect(fractions.sorted() == expected)
         #expect(tracker.increment() == 1)
     }
-}
 
-final class ChunkedProgressTrackerTests {
-    @Test func singleChunkUpdate() async {
-        let tracker = ChunkedProgressTracker(chunklength: 2)
-        let total = await tracker.update(index: 0, progress: 1.0)
-        // chunk 0 = 1.0, chunk 1 = 0.0, average = 0.5
-        #expect(total == 0.5)
+    @Test func concurrentIncrementsPairEachIndexWithItsFraction() async {
+        let total = 200
+        let tracker = ProgressTracker(total: total)
+
+        let steps = await withTaskGroup(of: (index: Int, progress: Double).self) { group in
+            for _ in 0 ..< total {
+                group.addTask { tracker.incrementWithIndex() }
+            }
+            return await group.reduce(into: [(index: Int, progress: Double)]()) { $0.append($1) }
+        }
+
+        #expect(steps.map(\.index).sorted() == Array(1 ... total))
+        #expect(steps.allSatisfy { $0.progress == Double($0.index) / Double(total) })
+
+        let beyond = tracker.incrementWithIndex()
+        #expect(beyond.index == total)
+        #expect(beyond.progress == 1)
     }
 
-    @Test func allChunksComplete() async {
-        let tracker = ChunkedProgressTracker(chunklength: 3)
-        _ = await tracker.update(index: 0, progress: 1.0)
-        _ = await tracker.update(index: 1, progress: 1.0)
-        let total = await tracker.update(index: 2, progress: 1.0)
-        #expect(total == 1.0)
-    }
-
-    @Test func partialProgress() async {
-        let tracker = ChunkedProgressTracker(chunklength: 2)
-        _ = await tracker.update(index: 0, progress: 0.5)
-        let total = await tracker.update(index: 1, progress: 0.5)
-        #expect(total == 0.5)
-    }
-
-    @Test func progressArray() async {
-        let tracker = ChunkedProgressTracker(chunklength: 3)
-        _ = await tracker.update(index: 1, progress: 0.75)
-        let completed = await tracker.progressCompleted
-        #expect(completed[0] == 0)
-        #expect(completed[1] == 0.75)
-        #expect(completed[2] == 0)
+    @Test func incrementWithIndexOnZeroTotal() async {
+        let step = ProgressTracker(total: 0).incrementWithIndex()
+        #expect(step.index == 0)
+        #expect(step.progress == 0)
     }
 }

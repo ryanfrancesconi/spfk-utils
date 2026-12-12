@@ -35,15 +35,20 @@ public final class ProgressTracker: Sendable {
     }
 
     public func increment() -> UnitInterval {
-        state.withLock { state in
-            guard state.total > 0 else { return 0 }
+        incrementWithIndex().progress
+    }
 
-            guard state.index < state.total else { return 1 }
+    /// ``increment()``, also returning the index it reached, both read under one lock.
+    public func incrementWithIndex() -> (index: Int, progress: UnitInterval) {
+        state.withLock { state in
+            guard state.total > 0 else { return (0, 0) }
+
+            guard state.index < state.total else { return (state.index, 1) }
 
             state.index += 1
             state.progress = state.index.double / state.total.double
 
-            return state.progress
+            return (state.index, state.progress)
         }
     }
 }
