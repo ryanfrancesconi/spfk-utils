@@ -42,7 +42,7 @@ public func processBatch<R: Sendable>(
         afterSlot: { position, outcome -> (Int, R)? in
             do {
                 let result = try outcome.get()
-                try await completed?(result, await progress.increment())
+                try await completed?(result, progress.increment())
                 return (position, result)
             } catch is CancellationError {
                 throw CancellationError()
@@ -50,7 +50,7 @@ public func processBatch<R: Sendable>(
                 let name = name(position)
                 Log.error(name, error)
                 await failed?(name, error)
-                _ = await progress.increment()
+                _ = progress.increment()
                 return nil
             }
         }

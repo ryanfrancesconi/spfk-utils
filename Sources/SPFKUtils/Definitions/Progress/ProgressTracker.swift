@@ -1,30 +1,49 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-utils
 
 import Foundation
+import os
 import SPFKBase
 
-/// Tracks a collection of items based on index/total
-public actor ProgressTracker {
-    public private(set) var total: Int
-    public private(set) var index: Int = 0
-    public private(set) var progress: UnitInterval = 0
+/// Tracks a collection of items based on index/total. Synchronized by a lock.
+public final class ProgressTracker: Sendable {
+    private struct State {
+        let total: Int
+        var index: Int = 0
+        var progress: UnitInterval = 0
+    }
+
+    private let state: OSAllocatedUnfairLock<State>
+
+    public var total: Int {
+        state.withLock { $0.total }
+    }
+
+    public var index: Int {
+        state.withLock { $0.index }
+    }
+
+    public var progress: UnitInterval {
+        state.withLock { $0.progress }
+    }
 
     public var description: String {
-        "\(index)/\(total)"
+        state.withLock { "\($0.index)/\($0.total)" }
     }
 
     public init(total: Int) {
-        self.total = total
+        state = OSAllocatedUnfairLock(initialState: State(total: total))
     }
 
     public func increment() -> UnitInterval {
-        guard total > 0 else { return 0 }
+        state.withLock { state in
+            guard state.total > 0 else { return 0 }
 
-        guard index < total else { return 1 }
+            guard state.index < state.total else { return 1 }
 
-        index += 1
-        progress = index.double / total.double
+            state.index += 1
+            state.progress = state.index.double / state.total.double
 
-        return progress
+            return state.progress
+        }
     }
 }

@@ -7,7 +7,7 @@ import Testing
 final class ProgressTrackerTests {
     @Test func singleIncrement() async {
         let tracker = ProgressTracker(total: 10)
-        let progress = await tracker.increment()
+        let progress = tracker.increment()
         #expect(progress == 0.1)
     }
 
@@ -16,26 +16,42 @@ final class ProgressTrackerTests {
         var lastProgress: Double = 0
 
         for _ in 0 ..< 5 {
-            lastProgress = await tracker.increment()
+            lastProgress = tracker.increment()
         }
 
         #expect(lastProgress == 1.0)
-        let index = await tracker.index
+        let index = tracker.index
         #expect(index == 5)
     }
 
     @Test func incrementBeyondTotal() async {
         let tracker = ProgressTracker(total: 2)
-        _ = await tracker.increment()
-        _ = await tracker.increment()
-        let progress = await tracker.increment() // beyond total
+        _ = tracker.increment()
+        _ = tracker.increment()
+        let progress = tracker.increment() // beyond total
         #expect(progress == 1.0)
     }
 
     @Test func zeroTotal() async {
         let tracker = ProgressTracker(total: 0)
-        let progress = await tracker.increment()
+        let progress = tracker.increment()
         #expect(progress == 0)
+    }
+
+    @Test func concurrentIncrementsReturnEveryFractionOnce() async {
+        let total = 200
+        let tracker = ProgressTracker(total: total)
+
+        let fractions = await withTaskGroup(of: Double.self) { group in
+            for _ in 0 ..< total {
+                group.addTask { tracker.increment() }
+            }
+            return await group.reduce(into: [Double]()) { $0.append($1) }
+        }
+
+        let expected = (1 ... total).map { Double($0) / Double(total) }
+        #expect(fractions.sorted() == expected)
+        #expect(tracker.increment() == 1)
     }
 }
 
