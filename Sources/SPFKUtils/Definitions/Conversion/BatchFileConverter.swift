@@ -1,6 +1,7 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-utils
 
 import Foundation
+import os
 import SPFKBase
 import SPFKFileSystem
 
@@ -10,13 +11,12 @@ import SPFKFileSystem
 /// isolating each file's failure, and returning results in input order. The per-file converter owns
 /// the rest, including refusing an output that is its own input and removing a partial output
 /// on cancel.
-public actor BatchFileConverter<Work: FileConversionWork> {
+public struct BatchFileConverter<Work: FileConversionWork>: Sendable {
     public typealias Result = BatchFileConversionResult<Work>
 
     private let work: [Work]
     private let passes: [FileConversionPass]
     private let ownInputIsTaken: Bool
-    private var finishedCount = 0
 
     public init(_ work: [Work], batchSize: Int = FileConversionPass.defaultBatchSize) {
         self.init(work, passes: [FileConversionPass(indexes: Array(work.indices), batchSize: batchSize)])
@@ -50,9 +50,8 @@ public actor BatchFileConverter<Work: FileConversionWork> {
             throw NSError(description: "No files to process")
         }
 
-        finishedCount = 0
-
         let work = work
+        let finishedCount = OSAllocatedUnfairLock(initialState: 0)
         let resolved = Self.resolvingOutputs(work, ownInputIsTaken: ownInputIsTaken)
 
         var scheduled = Set<Int>()
@@ -64,7 +63,15 @@ public actor BatchFileConverter<Work: FileConversionWork> {
         var finished: [(index: Int, result: Result)] = []
 
         for pass in passes where !Task.isCancelled {
-            finished += await run(pass.indexes, batchSize: pass.batchSize, resolved: resolved, total: total, progress: progress, convert: convert)
+            finished += await run(
+                pass.indexes,
+                batchSize: pass.batchSize,
+                resolved: resolved,
+                total: total,
+                finishedCount: finishedCount,
+                progress: progress,
+                convert: convert
+            )
         }
 
         let byIndex = Dictionary(finished.map { ($0.index, $0.result) }, uniquingKeysWith: { first, _ in first })
@@ -84,6 +91,7 @@ public actor BatchFileConverter<Work: FileConversionWork> {
         batchSize: Int,
         resolved: [Swift.Result<Work, any Error>],
         total: Int,
+        finishedCount: OSAllocatedUnfairLock<Int>,
         progress: (@Sendable (_ completed: Int, _ total: Int, _ result: Result) async -> Void)?,
         convert: @escaping @Sendable (Work) async throws -> Work
     ) async -> [(index: Int, result: Result)] {
@@ -106,16 +114,14 @@ public actor BatchFileConverter<Work: FileConversionWork> {
                 result = .failed(work[index], error)
             }
 
-            let completed = await self.didFinish()
+            let completed = finishedCount.withLock { count in
+                count += 1
+                return count
+            }
             await progress?(completed, total, result)
 
             return (index: index, result: result)
         }
-    }
-
-    private func didFinish() -> Int {
-        finishedCount += 1
-        return finishedCount
     }
 
     /// Settles every output before anything converts; see ``BatchOutputClaims/resolve(_:ownInputIsTaken:)``.

@@ -24,7 +24,8 @@ started from a detached task inside an item still progresses. Only `processBatch
 the item's slot: its `completed` and `failed` callbacks run after the slot is released, and its
 `gate` before the slot is taken. A task cancelled while it waits for a slot never runs. Cancelling
 `processBatch` ends the batch and rethrows; `batchMapKeepingFinished` lets started items finish and
-keeps their results. `BatchFileConverter` is an actor.
+keeps their results. `BatchFileConverter` is a `Sendable` struct; each `start()` counts its own
+progress, so one converter can run concurrently.
 
 ## License
 

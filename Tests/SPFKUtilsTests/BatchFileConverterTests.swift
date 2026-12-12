@@ -244,6 +244,52 @@ final class BatchFileConverterTests: BinTestCase {
         #expect(progress.allSatisfy { $0.total == 3 })
     }
 
+    /// Holds every conversion until `count` of them have started.
+    private actor Gate {
+        private let count: Int
+        private var arrived = 0
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+
+        init(count: Int) { self.count = count }
+
+        func arrive() async {
+            arrived += 1
+
+            guard arrived < count else {
+                waiting.forEach { $0.resume() }
+                waiting.removeAll()
+                return
+            }
+
+            await withCheckedContinuation { waiting.append($0) }
+        }
+    }
+
+    @Test func concurrentStartsOnOneConverterCountSeparately() async throws {
+        let items = ["a", "b", "c"].map { work($0) }
+        let converter = BatchFileConverter(items, batchSize: items.count)
+        let gate = Gate(count: items.count * 2)
+        let first = Recorder()
+        let second = Recorder()
+
+        func run(_ recorder: Recorder) async throws {
+            _ = try await converter.start(
+                progress: { completed, total, _ in await recorder.report(completed, total) },
+                convert: { item in
+                    await gate.arrive()
+                    return item
+                }
+            )
+        }
+
+        async let a: Void = run(first)
+        async let b: Void = run(second)
+        _ = try await (a, b)
+
+        #expect(await first.progress.map(\.completed).sorted() == [1, 2, 3])
+        #expect(await second.progress.map(\.completed).sorted() == [1, 2, 3])
+    }
+
     @Test func cancellingStopsTheBatch() async throws {
         let items = ["a", "b", "c"].map { work($0) }
 
