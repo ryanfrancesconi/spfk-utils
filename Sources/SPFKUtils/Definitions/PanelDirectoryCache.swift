@@ -34,6 +34,8 @@ public struct PanelDirectoryCache: Sendable, Hashable, Equatable, Codable {
         case spreadsheetImport
         /// Organize Files - the root last chosen by hand.
         case organizeFiles
+        /// Description text export - save location or destination directory.
+        case descriptionExport
     }
 
     // MARK: - Storage
