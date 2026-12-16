@@ -3,6 +3,7 @@
 import Foundation
 import SPFKBase
 @testable import SPFKUtils
+import SPFKTesting
 import Testing
 
 struct ProcessBatchOrderingTests {
@@ -113,14 +114,8 @@ struct ProcessBatchOrderingTests {
 }
 
 private final class AutoreleaseMarker: NSObject {
-    final class Counter: @unchecked Sendable {
-        private let lock = NSLock()
-        private var count = 0
-        var value: Int { lock.withLock { count } }
-        func increment() { lock.withLock { count += 1 } }
-    }
 
-    static let freed = Counter()
+    static let freed = Locked(0)
 
     static func autoreleaseOne() {
         _ = Unmanaged.passRetained(AutoreleaseMarker()).autorelease()

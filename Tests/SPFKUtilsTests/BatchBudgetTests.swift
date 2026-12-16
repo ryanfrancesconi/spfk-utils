@@ -3,6 +3,7 @@
 import Foundation
 import os
 @testable import SPFKUtils
+import SPFKTesting
 import Testing
 
 @Suite(.serialized) struct BatchBudgetTests {
@@ -13,13 +14,6 @@ import Testing
 
         func enter() { state.withLock { $0.current += 1; $0.highest = max($0.highest, $0.current) } }
         func leave() { state.withLock { $0.current -= 1 } }
-    }
-
-    private final class Done: @unchecked Sendable {
-        private let lock = NSLock()
-        private var value: Int?
-        var count: Int? { lock.withLock { value } }
-        func set(_ count: Int) { lock.withLock { value = count } }
     }
 
     private static func batch(_ budget: BatchBudget, count: Int, width: Int, inFlight: InFlight) async {
@@ -183,7 +177,7 @@ import Testing
         // A detached task does not inherit the nesting mark, so the inner batch competes for
         // slots every outer item holds while waiting on it.
         let width = BatchBudget.shared.capacity
-        let done = Done()
+        let done = Locked<Int?>(nil)
         _ = Task {
             let results = try await batchMap(count: width, batchSize: width) { i -> Int? in
                 let inner = try await Task.detached {
@@ -196,9 +190,9 @@ import Testing
 
         // A deadlocked batch never returns, so poll rather than await it.
         let deadline = Date().addingTimeInterval(10)
-        while done.count == nil, Date() < deadline {
+        while done.value == nil, Date() < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }
-        #expect(done.count == width)
+        #expect(done.value == width)
     }
 }
