@@ -34,6 +34,7 @@ let package = Package(
                 .product(name: "SPFKAudioBase", package: "spfk-audio-base"),
                 .product(name: "SPFKBase", package: "spfk-base"),
                 .product(name: "SPFKTesting", package: "spfk-testing"),
+                .product(name: "SPFKTestWindows", package: "spfk-testing"),
             ]
         ),
     ]
