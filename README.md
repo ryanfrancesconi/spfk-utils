@@ -13,6 +13,9 @@ extensions, timers, batch processing, and persisted table and outline state.
 - Bounded-concurrency batch processing, including batch file conversion
 - CSV and XML helpers
 - Outline nodes, expansion state, table column layout and sort state
+- Cooperative stopping (`ParseStopSignal`) and progress reporting for parse passes
+- Debounced main-actor work (`DebouncedTask`)
+- Error sentences worded in the running product's nouns (`ProductErrorVocabulary`)
 
 ## Concurrency
 
@@ -25,7 +28,10 @@ the item's slot: its `completed` and `failed` callbacks run after the slot is re
 `gate` before the slot is taken. A task cancelled while it waits for a slot never runs. Cancelling
 `processBatch` ends the batch and rethrows; `batchMapKeepingFinished` lets started items finish and
 keeps their results. `BatchFileConverter` is a `Sendable` struct; each `start()` counts its own
-progress, so one converter can run concurrently.
+progress, so one converter can run concurrently. `DebouncedTask` is `@MainActor`; each operation
+starts only once the one it cancelled has ended, and sees the cancel only at its own checks. Stop a
+parse pass with `ParseStopSignal` rather than cancelling its task: cancelling during an `AVAsset`
+load leaks the continuation behind it.
 
 ## License
 
