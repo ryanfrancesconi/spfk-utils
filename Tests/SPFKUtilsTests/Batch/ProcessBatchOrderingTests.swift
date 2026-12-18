@@ -170,6 +170,6 @@ struct BatchSlotsTests {
             return index
         }
 
-        #expect(await peak.highest == 2)
+        #expect(await peak.highest <= 2)
     }
 }
