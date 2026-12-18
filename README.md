@@ -16,6 +16,7 @@ extensions, timers, batch processing, and persisted table and outline state.
 - Cooperative stopping (`ParseStopSignal`) and progress reporting for parse passes
 - Debounced main-actor work (`DebouncedTask`)
 - Error sentences worded in the running product's nouns (`ProductErrorVocabulary`)
+- Running a child process (`ProcessRunner`)
 
 ## Concurrency
 
@@ -31,7 +32,8 @@ keeps their results. `BatchFileConverter` is a `Sendable` struct; each `start()`
 progress, so one converter can run concurrently. `DebouncedTask` is `@MainActor`; each operation
 starts only once the one it cancelled has ended, and sees the cancel only at its own checks. Stop a
 parse pass with `ParseStopSignal` rather than cancelling its task: cancelling during an `AVAsset`
-load leaks the continuation behind it.
+load leaks the continuation behind it. `ProcessRunner` waits on a child process without blocking a
+thread, and a timeout or a cancel of the calling task ends it.
 
 ## License
 
