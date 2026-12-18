@@ -3,6 +3,7 @@
 #if os(macOS)
     import Foundation
     import SPFKBase
+    import SPFKBaseTesting
     import SPFKFileSystem
     import SPFKUtils
     import Testing

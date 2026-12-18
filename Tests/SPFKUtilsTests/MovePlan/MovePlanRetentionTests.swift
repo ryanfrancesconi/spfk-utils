@@ -5,6 +5,7 @@ import AVFoundation
 import Foundation
 import ImageIO
 import SPFKBase
+import SPFKBaseTesting
 import SPFKFileSystem
 import SPFKTesting
 import Testing

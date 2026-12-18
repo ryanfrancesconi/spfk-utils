@@ -4,6 +4,7 @@
     import AppKit
     import Foundation
     import SPFKBase
+    import SPFKBaseTesting
     import SPFKTesting
     import Testing
 
