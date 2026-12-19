@@ -58,11 +58,12 @@
             }
         }
 
-        /// Long enough for the shell to install its trap under a loaded machine, which "ready" confirms.
+        /// Long enough for the shell to install its trap, which "ready" confirms. Under the parallel plan
+        /// the shell can take longer than this to start, so the tests using it are `.exclusive`.
         private let trapDeadline: Duration = .seconds(2)
 
         /// SIGTERM alone would wait on this child for as long as it chooses to run.
-        @Test func childIgnoringTerminateIsKilledAfterTheGracePeriod() async throws {
+        @Test(.tags(.exclusive)) func childIgnoringTerminateIsKilledAfterTheGracePeriod() async throws {
             let start = ContinuousClock.now
             let output = try await sh("trap '' TERM; echo ready; sleep 20", timeout: trapDeadline)
             try #require(output.stdout == "ready\n", "the deadline fired before the trap was installed")
@@ -73,7 +74,7 @@
         }
 
         /// Terminating only the direct child would leave this grandchild running on its own.
-        @Test func deadlineEndsTheGrandchildrenToo() async throws {
+        @Test(.tags(.exclusive)) func deadlineEndsTheGrandchildrenToo() async throws {
             let output = try await sh("trap '' TERM; sleep 20 & echo $!; wait", timeout: trapDeadline)
             #expect(output.timedOut)
             let pid = try #require(pid_t(output.stdout.trimmingCharacters(in: .whitespacesAndNewlines)))
