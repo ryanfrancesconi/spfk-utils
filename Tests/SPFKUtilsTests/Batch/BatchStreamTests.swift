@@ -14,11 +14,18 @@ struct BatchStreamTests {
 
     @Test func resultsArriveInCompletionOrder() async {
         let input = Array(0 ..< 8)
-        // Earlier elements sleep longer, so they finish last.
-        let results = await Self.collect(batchStream(input, kind: .custom(8), budget: nil) { value -> Int? in
-            try? await Task.sleep(for: .milliseconds(10 * (input.count - value)))
+        let gates = input.map { _ in AsyncStream<Void>.makeStream() }
+        gates.last?.continuation.finish()
+
+        // Each element finishes only once the one after it has arrived, so the last finishes first.
+        var results = [Int]()
+        for await result in batchStream(input, kind: .custom(8), budget: nil, { value -> Int? in
+            for await _ in gates[value].stream {}
             return value
-        })
+        }) {
+            results.append(result)
+            if result > 0 { gates[result - 1].continuation.finish() }
+        }
         #expect(results == input.reversed())
     }
 
