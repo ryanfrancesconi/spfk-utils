@@ -44,6 +44,8 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case cCircle = "c.circle"
     case cCircleFill = "c.circle.fill"
     case center = "inset.filled.center.rectangle"
+    case chartBar = "chart.bar"
+    case chartClipboard = "chart.line.text.clipboard"
     case checklist
     case checkmark
     case checkmarkDiamond = "checkmark.diamond"

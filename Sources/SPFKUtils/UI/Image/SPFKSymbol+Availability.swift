@@ -50,6 +50,7 @@ extension SPFKSymbol {
 
         // macOS 15.0, 15.1, 15.2, 15.4
         case .hideOthers: "square.on.square.dashed"
+        case .chartClipboard: "list.bullet.clipboard"
         case .longTextPageAndPencil: "pencil.circle"
         case .waveformBadgeCheckmark: "waveform.badge.plus"
         case .infoTriangle: "exclamationmark.triangle"
@@ -76,7 +77,7 @@ extension SPFKSymbol {
              .movieclapper, .performZoom, .rectanglePortraitRotate, .speakerWaveBubble, .waveformMagnifyingGlass:
             OSVersion.macOS14.isAvailable
 
-        case .arrowDownDocument, .center, .clockArrows, .document, .documentBadgePlus, .documentOnDocument,
+        case .arrowDownDocument, .center, .chartClipboard, .clockArrows, .document, .documentBadgePlus, .documentOnDocument,
              .documentOnDocumentFill, .fill, .hideOthers, .horizontalPanelMaximized,
              .horizontalPanelMinimized, .numbers, .paste, .sliderHorizontalReset, .textDocumentMagnifyingGlass,
              .textFormatCharacters, .wandAndSparkles:
