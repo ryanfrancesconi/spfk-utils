@@ -1,6 +1,7 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-utils
 
 import Foundation
+import os
 
 /// The sentences the running product shows for an error, in its own nouns. Slots, not error
 /// types: an error in any package maps its cases onto these, and words itself neutrally when
@@ -27,7 +28,12 @@ public struct ProductErrorVocabulary: Sendable {
     public let libraryDamaged: String
 
     /// The running product's wording. Set once at launch, before any window is built.
-    public nonisolated(unsafe) static var current: ProductErrorVocabulary?
+    public static var current: ProductErrorVocabulary? {
+        get { running.withLock { $0 } }
+        set { running.withLock { $0 = newValue } }
+    }
+
+    private static let running = OSAllocatedUnfairLock<ProductErrorVocabulary?>(initialState: nil)
 
     public init(
         itemNotFound: String,
