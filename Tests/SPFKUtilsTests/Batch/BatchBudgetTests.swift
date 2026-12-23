@@ -121,13 +121,6 @@ import Testing
             }
             continuation?.resume()
         }
-
-        func waitFor(_ count: Int) async throws {
-            let deadline = Date().addingTimeInterval(5)
-            while entered.count < count, Date() < deadline {
-                try await Task.sleep(for: .milliseconds(10))
-            }
-        }
     }
 
     @Test func twoLeasesOnOneBudgetCountTheirRunningItemsApart() async throws {
@@ -135,27 +128,28 @@ import Testing
         let a = BatchBudget.Lease()
         let b = BatchBudget.Lease()
         let held = Held()
+        let blockedWindow: Duration = .milliseconds(100)
 
         let a1 = Task { await budget.withSlot(a) { await held.run("a1") } }
-        try await held.waitFor(1)
+        try await waitUntil("1 item entered") { held.entered.count >= 1 }
 
         // `a` is running, so its second item waits; `b` has nothing running, so it takes one over.
         let a2 = Task { await budget.withSlot(a) { await held.run("a2") } }
         try await Task.sleep(for: .milliseconds(50))
         let b1 = Task { await budget.withSlot(b) { await held.run("b1") } }
-        try await held.waitFor(2)
+        try await waitUntil("2 items entered") { held.entered.count >= 2 }
         let b2 = Task { await budget.withSlot(b) { await held.run("b2") } }
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(for: blockedWindow)
         #expect(held.entered == ["a1", "b1"])
 
         // Releasing `a1` leaves `a` with nothing running: `a2` takes one over, `b2` keeps waiting.
         held.release("a1")
-        try await held.waitFor(3)
-        try await Task.sleep(for: .milliseconds(100))
+        try await waitUntil("3 items entered") { held.entered.count >= 3 }
+        try await Task.sleep(for: blockedWindow)
         #expect(held.entered == ["a1", "b1", "a2"])
 
         held.release("b1")
-        try await held.waitFor(4)
+        try await waitUntil("4 items entered") { held.entered.count >= 4 }
         #expect(held.entered == ["a1", "b1", "a2", "b2"])
 
         held.release("a2")

@@ -2,18 +2,10 @@
 
 import Foundation
 import os
+import SPFKTesting
 import Testing
 
 @testable import SPFKUtils
-
-@MainActor
-private func poll(timeout: TimeInterval = 10, until condition: () -> Bool) async throws {
-    let deadline = Date().addingTimeInterval(timeout)
-    while !condition() {
-        try #require(Date() < deadline, "timed out")
-        try await Task.sleep(seconds: 0.005)
-    }
-}
 
 @Suite("DebouncedTask")
 @MainActor
@@ -27,7 +19,7 @@ struct DebouncedTaskTests {
                 executed()
             }
 
-            try await poll { !task.isRunning }
+            try await waitUntil("the task ends") { !task.isRunning }
         }
     }
 
@@ -46,7 +38,7 @@ struct DebouncedTaskTests {
                 secondExecuted()
             }
 
-            try await poll { !task.isRunning }
+            try await waitUntil("the task ends") { !task.isRunning }
         }
 
         #expect(!firstCalled.withLock { $0 })
@@ -93,7 +85,7 @@ struct DebouncedTaskTests {
             // immediate completion
         }
 
-        try await poll { !task.isRunning }
+        try await waitUntil("the task ends") { !task.isRunning }
         #expect(!task.isRunning)
     }
 
@@ -108,7 +100,7 @@ struct DebouncedTaskTests {
         }
 
         // Should not crash; error is logged
-        try await poll { !task.isRunning }
+        try await waitUntil("the task ends") { !task.isRunning }
     }
 }
 
@@ -153,7 +145,7 @@ private final class EventLog: Sendable {
 @MainActor
 struct DebouncedTaskSupersedingTests {
     /// Long enough for an operation that was not held back to have started.
-    private let settle: TimeInterval = 0.1
+    private let negativeWindow: TimeInterval = 0.1
 
     /// Schedules an operation that logs "A start", blocks on `latch` and logs "A end".
     private func runBlocking(_ task: DebouncedTask, latch: Latch, log: EventLog) async throws {
@@ -162,7 +154,7 @@ struct DebouncedTaskSupersedingTests {
             await latch.wait()
             log.append("A end")
         }
-        try await poll { log.all.contains("A start") }
+        try await waitUntil("A starts") { log.all.contains("A start") }
     }
 
     @Test("a successor starts only once its superseded predecessor has ended")
@@ -175,11 +167,11 @@ struct DebouncedTaskSupersedingTests {
 
         task.run { log.append("B start") }
 
-        try await Task.sleep(seconds: settle)
+        try await Task.sleep(seconds: negativeWindow)
         #expect(log.all == ["A start"])
 
         latch.open()
-        try await poll { log.all.contains("B start") }
+        try await waitUntil("B starts") { log.all.contains("B start") }
         #expect(log.all == ["A start", "A end", "B start"])
     }
 
@@ -194,11 +186,11 @@ struct DebouncedTaskSupersedingTests {
         task.run(delay: 0.2) { log.append("B start") }
         task.run { log.append("C start") }
 
-        try await Task.sleep(seconds: settle)
+        try await Task.sleep(seconds: negativeWindow)
         #expect(log.all == ["A start"])
 
         latch.open()
-        try await poll { log.all.contains("C start") }
+        try await waitUntil("C starts") { log.all.contains("C start") }
         #expect(log.all == ["A start", "A end", "C start"])
     }
 
@@ -213,11 +205,11 @@ struct DebouncedTaskSupersedingTests {
         task.cancel()
         task.run { log.append("B start") }
 
-        try await Task.sleep(seconds: settle)
+        try await Task.sleep(seconds: negativeWindow)
         #expect(log.all == ["A start"])
 
         latch.open()
-        try await poll { log.all.contains("B start") }
+        try await waitUntil("B starts") { log.all.contains("B start") }
         #expect(log.all == ["A start", "A end", "B start"])
     }
 
@@ -235,7 +227,7 @@ struct DebouncedTaskSupersedingTests {
             log.append("finished")
         }
 
-        try await Task.sleep(seconds: settle)
+        try await Task.sleep(seconds: negativeWindow)
         #expect(!log.all.contains("finished"))
 
         latch.open()

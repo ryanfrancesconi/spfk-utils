@@ -1,6 +1,7 @@
 // Copyright Ryan Francesconi. All Rights Reserved.
 
 import Foundation
+import SPFKTesting
 import SPFKUtils
 import os
 import Testing
@@ -81,12 +82,13 @@ struct BatchStreamTests {
                 return value
             }) {}
         }
-        try await Task.sleep(for: .milliseconds(35))
+        try await waitUntil("an item starts") { started.withLock { $0 } > 0 }
         consumer.cancel()
         await consumer.value
         try await Task.sleep(for: .milliseconds(30))
         let afterCancel = started.withLock { $0 }
-        try await Task.sleep(for: .milliseconds(30))
+        let restartWindow: Duration = .milliseconds(30)
+        try await Task.sleep(for: restartWindow)
         #expect(afterCancel < 100)
         #expect(started.withLock { $0 } == afterCancel)
     }

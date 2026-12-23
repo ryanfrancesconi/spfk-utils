@@ -3,6 +3,7 @@
 #if os(macOS)
 import AppKit
 import Foundation
+import SPFKTesting
 import Testing
 
 @testable import SPFKUtils
@@ -38,9 +39,7 @@ struct FirstResponderTests {
 
         FirstResponder.send(action: .undo)
 
-        for _ in 0 ..< 50 where view.undoCount == 0 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await waitUntil("the view receives undo") { view.undoCount > 0 }
         #expect(view.undoCount == 1)
     }
 }
