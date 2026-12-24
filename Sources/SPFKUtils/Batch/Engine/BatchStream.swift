@@ -18,6 +18,9 @@ public func batchStream<C: Collection, R: Sendable>(
     let (stream, continuation) = AsyncStream<R>.makeStream()
 
     let work = Task {
+        let sleepHold = IdleSleepHold(reason: BatchSleepReason.current)
+        defer { withExtendedLifetime(sleepHold) {} }
+
         await withTaskGroup(of: R?.self) { taskGroup in
             let lease = BatchBudget.Lease()
             // A slice, so popFirst() is O(1).

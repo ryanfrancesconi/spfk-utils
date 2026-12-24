@@ -7,6 +7,7 @@ import Foundation
 /// The worker closure receives an index (0..<count) and returns an optional result.
 /// Nil results are filtered out. Cancellation is checked between iterations, and throws away
 /// every result already finished; ``batchMapKeepingFinished(count:batchSize:budget:worker:)`` keeps them.
+/// The system doesn't idle-sleep while a batch runs.
 /// Each item also takes a slot from `budget`, which bounds every batch sharing it; pass nil for work
 /// that suspends rather than blocks, so `batchSize` alone sets the width.
 ///
@@ -51,6 +52,9 @@ func batchMap<W: Sendable, R: Sendable>(
 ) async throws -> [R] {
     guard count > 0 else { return [] }
     let batchSize = max(1, batchSize)
+
+    let sleepHold = IdleSleepHold(reason: BatchSleepReason.current)
+    defer { withExtendedLifetime(sleepHold) {} }
 
     return try await withThrowingTaskGroup(
         of: R?.self,
@@ -108,6 +112,9 @@ public func batchMapKeepingFinished<R: Sendable>(
 ) async -> [R] {
     guard count > 0 else { return [] }
     let batchSize = max(1, batchSize)
+
+    let sleepHold = IdleSleepHold(reason: BatchSleepReason.current)
+    defer { withExtendedLifetime(sleepHold) {} }
 
     return await withTaskGroup(of: R?.self, returning: [R].self) { taskGroup in
         let lease = BatchBudget.Lease()
