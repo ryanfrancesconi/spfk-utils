@@ -32,11 +32,5 @@
 
             return image
         }
-
-        public var contentTypeIcon: NSImage? {
-            guard isFileURL, exists, let utType else { return nil }
-
-            return NSWorkspace.shared.icon(for: utType)
-        }
     }
 #endif
