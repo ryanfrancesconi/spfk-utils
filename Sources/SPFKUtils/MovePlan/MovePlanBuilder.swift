@@ -202,7 +202,7 @@ extension MovePlanBuilder {
             // The tails come from the shared naming rule applied once with the owner's own name,
             // which depends on the companions' extensions and not on the base.
             let base = baseName
-            let destinations = URL.companionDestinations(found, forOwner: input.url)
+            let destinations = FileCompanions.destinations(for: found, owner: input.url)
 
             companions = zip(found, destinations).map { companion, destination in
                 let destinationName = destination.lastPathComponent
