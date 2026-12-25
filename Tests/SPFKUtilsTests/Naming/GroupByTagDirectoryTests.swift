@@ -58,7 +58,7 @@ final class GroupByTagDirectoryTests {
     @Test func slashInAFlatValueDoesNotNest() {
         let result = GroupByTagDirectory(["lens"], nestsOnSlash: false).resolve(base: base, tags: ["lens": "35mm f/1.8"])
         #expect(result.pathComponents.count == base.pathComponents.count + 1)
-        #expect(result.lastPathComponent == "35mm f-1.8".sanitizedPathComponent)
+        #expect(result.lastPathComponent == GroupByTagDirectory.sanitized("35mm f-1.8"))
     }
 
     // MARK: - Multiple keys
@@ -158,7 +158,7 @@ final class GroupByTagDirectoryTests {
 
         #expect(component.precomposedStringWithCanonicalMapping.utf8.count <= 255)
         #expect(!component.isEmpty)
-        #expect(value.sanitizedPathComponent.hasPrefix(component))
+        #expect(GroupByTagDirectory.sanitized(value).hasPrefix(component))
     }
 
     @Test func aLeadingDotIsStrippedSoTheFolderIsNotHidden() {

@@ -39,7 +39,7 @@ public struct GroupByTagDirectory {
                 : [value.replacingOccurrences(of: "/", with: "-")]
 
             let components = segments
-                .map(\.sanitizedPathComponent)
+                .map(Self.sanitized)
                 .filter { !$0.isEmpty && !$0.allSatisfy { $0 == "." } }
 
             result = components.reduce(result) {
@@ -52,12 +52,12 @@ public struct GroupByTagDirectory {
 
 // MARK: - Path Sanitization
 
-extension String {
-    /// Trims whitespace and leading dots (which hide a folder), replaces `:` (which macOS Finder
-    /// treats as `/`) with `-`, and shortens to the 255-byte file name limit on whole characters.
-    /// Never changes case.
-    public var sanitizedPathComponent: String {
-        let sanitized = String(trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "." })
+extension GroupByTagDirectory {
+    /// `component` as a folder name: trims whitespace and leading dots (which hide a folder),
+    /// replaces `:` (which macOS Finder treats as `/`) with `-`, and shortens to the 255-byte file
+    /// name limit on whole characters. Never changes case.
+    public static func sanitized(_ component: String) -> String {
+        let sanitized = String(component.trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "." })
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ":", with: "-")
 
