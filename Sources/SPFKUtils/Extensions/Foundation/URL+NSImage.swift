@@ -4,7 +4,8 @@
     import AppKit
 
     extension URL {
-        /// Low resolution finder image
+        /// The file's own icon at low resolution, a custom icon included. A table row uses
+        /// `NSWorkspace.FinderIcon.fileType(for:)`, which is cached by type and does not read the file.
         public var finderIcon: NSImage? {
             guard isFileURL, exists else { return nil }
 
