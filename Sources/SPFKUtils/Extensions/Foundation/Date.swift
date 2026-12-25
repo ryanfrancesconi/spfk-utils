@@ -12,13 +12,6 @@ fileprivate let dateStyleLong: DateFormatter = {
     return dateFormatter
 }()
 
-fileprivate let dateStyleSimple: DateFormatter = {
-    let dateFormatter = DateFormatter()
-    dateFormatter.dateFormat = "MMM d, h:mm a"
-    dateFormatter.locale = .current
-    return dateFormatter
-}()
-
 fileprivate let dateStyleMedium: DateFormatter = {
     let dateFormatter = DateFormatter()
     dateFormatter.dateStyle = .medium
@@ -42,10 +35,6 @@ extension Date {
 
     public var mediumString: String {
         dateStyleMedium.string(from: self)
-    }
-
-    public var simpleString: String {
-        dateStyleSimple.string(from: self)
     }
 
     public var onlyDateString: String {

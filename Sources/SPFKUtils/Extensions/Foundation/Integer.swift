@@ -6,8 +6,4 @@ extension Int {
     public func incremented(by value: Int = 1) -> Int {
         self + value
     }
-
-    public func decremented(by value: Int = 1) -> Int {
-        self - value
-    }
 }
