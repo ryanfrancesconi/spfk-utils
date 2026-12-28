@@ -91,6 +91,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case eye
     case eyedropper
     case eyeSlash = "eye.slash"
+    case filemenuAndSelection = "filemenu.and.selection"
     case fill = "inset.filled.rectangle"
     case film
     case filmCircleFill = "film.circle.fill"
@@ -109,7 +110,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case forwardAllFill = "forward.end.fill"
     case forwardFill = "forward.fill"
     case gauge = "gauge.medium"
-    case gaugeNeedle0 = "gauge.with.dots.needle.0percent" // Needle positions, for showing a rate on a dial rather than only naming it.
+    case gaugeNeedle0 = "gauge.with.dots.needle.0percent"  // Needle positions, for showing a rate on a dial rather than only naming it.
     case gaugeNeedle100 = "gauge.with.dots.needle.100percent"
     case gaugeNeedle33 = "gauge.with.dots.needle.33percent"
     case gaugeNeedle50 = "gauge.with.dots.needle.50percent"
@@ -126,7 +127,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case infoBubble = "info.bubble"
     case infoCircle = "info.circle"
     case infoTriangle = "info.triangle"
-    case interfaceWindowOnRectangle = "interface.window.on.rectangle" // os 26+
+    case interfaceWindowOnRectangle = "interface.window.on.rectangle"  // os 26+
     case internalDrive = "internaldrive"
     case lCircle = "l.circle"
     case linesDecrease = "line.3.horizontal.decrease"
@@ -159,7 +160,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case movieclapper
     case musicNote = "music.note"
     case musicNoteSlash = "music.note.slash"
-    case musicNoteSquareStack = "music.note.square.stack" // os 26+
+    case musicNoteSquareStack = "music.note.square.stack"  // os 26+
     case musicPages = "music.pages"
     case nosign
     case numbers
@@ -227,6 +228,7 @@ public enum SPFKSymbol: String, CaseIterable, Sendable, Codable, Hashable {
     case sidebarTrailing = "sidebar.trailing"
     case sliderHorizontal = "slider.horizontal.3"
     case sliderHorizontalReset = "slider.horizontal.2.arrow.trianglehead.counterclockwise"
+    case sliderHorizontalSquare = "slider.horizontal.2.square"
     case sliderVertical = "slider.vertical.3"
     case sort = "arrow.up.arrow.down"
     case sparkle
