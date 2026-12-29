@@ -27,6 +27,7 @@ extension SPFKSymbol {
         case .movieclapper: "film"
         case .performZoom: "arrow.up.left.and.arrow.down.right"
         case .rectanglePortraitRotate: "rectangle.2.swap"
+        case .sliderHorizontalSquare: "slider.horizontal.3"
         case .speakerWaveBubble: "speaker.wave.2"
         case .waveformMagnifyingGlass: "waveform.and.magnifyingglass"
 
@@ -74,7 +75,8 @@ extension SPFKSymbol {
     private var isRawValueAvailable: Bool {
         switch self {
         case .gaugeNeedle0, .gaugeNeedle33, .gaugeNeedle50, .gaugeNeedle67, .gaugeNeedle100,
-             .movieclapper, .performZoom, .rectanglePortraitRotate, .speakerWaveBubble, .waveformMagnifyingGlass:
+             .movieclapper, .performZoom, .rectanglePortraitRotate, .sliderHorizontalSquare, .speakerWaveBubble,
+             .waveformMagnifyingGlass:
             OSVersion.macOS14.isAvailable
 
         case .arrowDownDocument, .center, .chartClipboard, .clockArrows, .document, .documentBadgePlus, .documentOnDocument,
