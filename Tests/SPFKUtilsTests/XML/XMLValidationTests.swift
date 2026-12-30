@@ -73,4 +73,40 @@ struct XMLValidationTests {
             return
         }
     }
+
+    /// The raw XMP and iXML panes show this text and commit it, so a comment missing from it is lost.
+    @Test func thePrettyPrintedTextKeepsTheDocument() {
+        let xml = "<?xpacket begin=\"\u{FEFF}\" id=\"1\"?><a><!-- c --><b><![CDATA[x & y]]></b><e></e><n>it's \"5\"\nlong </n></a><?xpacket end=\"w\"?>"
+        let expected = """
+        <?xpacket begin="\u{FEFF}" id="1"?>
+        <a>
+        \t<!-- c -->
+        \t<b><![CDATA[x & y]]></b>
+        \t<e/>
+        \t<n>it's "5"
+        long </n>
+        </a>
+        <?xpacket end="w"?>
+        """
+
+        #expect(XMLValidation.validate(string: xml) == .valid(prettyPrinted: expected))
+        #expect(XMLValidation.validate(string: expected) == .valid(prettyPrinted: expected))
+    }
+
+    @Test(arguments: ["", " ", "\0", "abc", "not an XML document", "<", "<!-- c -->", "<?xml version=\"1.0\"?>\n"])
+    func textWithoutAnElementSaysSo(text: String) {
+        #expect(XMLValidation.validate(string: text) == .invalid(errorDescription: "XML parse error: no XML element found"))
+    }
+
+    @Test(arguments: [
+        ("<a>\nb\n</c>", 3, 5),
+        ("abc<b/>", 1, 1),
+        ("<a/>text", 1, 5),
+        ("<!-- c", 1, 7),
+        ("<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n<a>&</a>", 2, 5),
+    ])
+    func aParseErrorNamesItsPlace(text: String, line: Int, column: Int) {
+        let expected = "XML parse error: (line \(line), column \(column))"
+        #expect(XMLValidation.validate(string: text) == .invalid(errorDescription: expected))
+    }
 }

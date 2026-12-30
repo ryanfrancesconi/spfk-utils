@@ -16,6 +16,7 @@ let package = Package(
         .package(url: "https://github.com/ryanfrancesconi/spfk-audio-base", from: "1.6.1"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-filesystem", from: "1.2.2"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-base", from: "1.2.2"),
+        .package(url: "https://github.com/ryanfrancesconi/spfk-xml", from: "1.0.0"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-testing", from: "1.1.0"),
         .package(url: "https://github.com/tadija/AEXML", from: "4.6.0"),
         .package(url: "https://github.com/swiftlang/swift-subprocess", from: "1.0.2"),
@@ -25,6 +26,7 @@ let package = Package(
             name: "SPFKUtils",
             dependencies: [
                 .product(name: "SPFKFileSystem", package: "spfk-filesystem"),
+                .product(name: "SPFKXML", package: "spfk-xml"),
                 .product(name: "AEXML", package: "AEXML"),
                 .product(name: "Subprocess", package: "swift-subprocess", condition: .when(platforms: [.macOS])),
             ]
