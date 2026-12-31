@@ -76,7 +76,7 @@
                     continue
                 }
 
-                if let string = stringValue.toString(using: .utf8) {
+                if let string = String(data: stringValue, encoding: .utf8) {
                     results.append(string)
                 }
             }
