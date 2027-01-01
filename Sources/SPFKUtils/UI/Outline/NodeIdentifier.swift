@@ -47,16 +47,4 @@ public struct NodeIdentifier: Sendable, Hashable, Equatable, Codable, CustomStri
         case parentId
         case id
     }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(UUID.self, forKey: .id)
-        parentId = try container.decodeIfPresent(UUID.self, forKey: .parentId)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(id, forKey: .id)
-        try container.encodeIfPresent(parentId, forKey: .parentId)
-    }
 }
