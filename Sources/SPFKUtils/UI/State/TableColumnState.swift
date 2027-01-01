@@ -22,12 +22,6 @@ public struct TableColumnState: Sendable, Hashable, Equatable, Codable {
         self.isHidden = isHidden
     }
 
-    /// Convenience initializer for call sites where the identifier equals the title.
-    /// Retained for backward compatibility with tests and legacy construction sites.
-    public init(title: String, width: CGFloat, isHidden: Bool = false) {
-        self.init(title: title, identifier: title, width: width, isHidden: isHidden)
-    }
-
     // MARK: - Codable
 
     private enum CodingKeys: String, CodingKey {
